@@ -1,0 +1,20 @@
+# Données et secrets : jamais dans le dépôt
+/donnees/
+/preuves/
+/sauvegardes/
+*.eml
+*.mbox
+*.db
+*.sqlite*
+*.log
+.env*
+*.key
+*.pem
+*.k9s
+rapport*.txt
+# Fabrication
+__pycache__/
+.venv/
+node_modules/
+build/
+dist/

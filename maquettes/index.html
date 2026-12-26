@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>John McClean, maquette du robot</title>
+<meta name="claude:search" content="Maquette cliquable d'un robot de tri de mails. Une feuille de décision liste les mails avec trois colonnes, garder, ignorer ou riposter, déjà cochées par le robot. On ouvre l'analyse d'un mail, on corrige, puis on valide tout d'un coup. D'autres pages montrent les dossiers suivis, l'historique avec recherche, les réglages, la maintenance du Raspberry Pi et l'assistant d'installation. Style sobre, blanc ou noir, accent sarcelle.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;700&family=Roboto:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--card:light-dark(#f3f3f3,#161616);--ink:light-dark(#14181a,#ecefee);--muted:light-dark(#566064,#a3adb0);--faded:light-dark(#8a9397,#6f7a7e);--line:light-dark(#dfe3e1,#2a3134);--accent:light-dark(#0f6e66,#4fd1c1);--on:light-dark(#fff,#06201d);--soft:light-dark(#e2f0ee,#123230);--softink:light-dark(#0b5750,#7ee3d6);--danger:light-dark(#b3261e,#f2b8b5);--col:58px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding:80px 0 110px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Roboto,system-ui,sans-serif;overflow-x:clip}
+button{font:500 15px/1.2 Roboto,system-ui,sans-serif;color:var(--accent);background:none;border:1px solid var(--faded);border-radius:12px;min-height:48px;padding:0 18px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.plein{background:var(--accent);border-color:var(--accent);color:var(--on)}
+h1,h2,h3,p,ul{margin:0}h1{font-size:26px;font-weight:500;line-height:1.2}
+.d{color:var(--muted);font-size:14px}.alerte{color:var(--danger)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.essai{background:var(--soft);color:var(--softink);display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;justify-content:center;padding:4px 12px;font-size:14px}
+.essai button{border:0;color:inherit;min-height:44px;padding:0 8px;font-size:14px}
+.essai button[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+.large{max-width:1180px;margin:auto;padding:0 16px}
+</style>
+<div class="essai"><span>Maquette, mails inventés :</span><button data-vue="mail">1. Le mail reçu</button><button data-vue="feuille">2. La page</button><button data-vue="install">3. L'installation</button><button id="reset">Recommencer</button></div>
+
+<style>
+#mail{max-width:640px;padding-top:26px;padding-bottom:60px}
+#mail .plein{margin:18px 0 26px;width:100%;min-height:54px;font-size:17px}
+#mail ul{list-style:none;padding:0}
+#mail li{border-top:1px solid var(--line)}
+#mail li button{display:flex;gap:12px;width:100%;text-align:start;border:0;border-radius:0;padding:10px 0;color:var(--ink);font-weight:400;align-items:center}
+#mail li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mail li b{font-weight:500}
+#mail li em{font-style:normal;color:var(--accent);font-weight:500;font-size:14px}
+</style>
+<main id="mail" class="large" hidden>
+  <h1 id="objet"></h1><p class="d">John McClean, mardi 29 décembre à 8 h</p>
+  <button class="plein" data-vue="feuille">Ouvrir la feuille</button>
+  <ul id="mliste"></ul>
+  <p class="d" style="margin-top:22px">41 mails triés depuis vendredi, dernier passage à 7 h 58, aucune panne. Mode test : rien n'est déplacé ni envoyé.</p>
+</main>
+
+<style>
+.tete{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding-top:14px;padding-bottom:6px}
+.tete svg{width:38px;height:38px;flex:none}
+.tete strong{font:300 24px Outfit,sans-serif;color:var(--muted);flex:1 0 auto}.tete strong b{font-weight:700;color:var(--accent)}
+.tete nav{display:flex;margin-inline-start:-12px}.tete nav button{border:0;color:var(--muted);padding:0 12px}@media(max-width:480px){.tete nav{margin-inline-start:-8px}.tete nav button{padding:0 8px}}
+.tete nav button[aria-current=page]{color:var(--ink);text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px;text-decoration-color:var(--accent)}
+#corps{padding-bottom:120px}
+.rang{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,var(--col));align-items:center}
+.cols{position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:1px solid var(--ink);padding:8px 0}
+.cols div{text-align:center;font-size:13px;color:var(--muted);line-height:1.15}
+.cols svg{width:18px;height:18px;color:var(--accent);display:block;margin:2px auto 1px}.cols div b{display:block;font:700 24px/1.1 Outfit,sans-serif;color:var(--ink)}
+.cols p{font-size:14px;color:var(--muted)}.cols p b{display:block;font-weight:500;font-size:17px;color:var(--ink)}
+.groupe{font-size:14px;font-weight:500;color:var(--muted);padding:20px 0 6px}
+.ligne{border-bottom:1px solid var(--line);min-height:62px}
+.txt{border:0;border-radius:0;text-align:start;color:var(--ink);padding:9px 8px 9px 0;font-weight:400;align-self:stretch}
+.txt span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.txt .n{font-weight:500;font-size:16px}.txt .o{font-size:14px;color:var(--muted);margin-top:3px}.txt .alerte{color:var(--danger)}
+.choix{border:0;padding:0;width:100%;min-height:62px;display:grid;place-items:center;border-radius:0}
+.choix i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--faded);display:grid;place-items:center}
+.choix:hover i{border-color:var(--accent);width:22px;height:22px}
+.choix[aria-checked=true] i{width:34px;height:34px;border:0;background:var(--soft);color:var(--softink)}
+.choix.moi[aria-checked=true] i{background:var(--accent);color:var(--on)}
+.choix svg{display:none;width:20px;height:20px}.choix[aria-checked=true] svg{display:block}
+.choix:disabled{cursor:not-allowed}.choix:disabled i{border:0;border-top:1.5px solid var(--faded);border-radius:0;height:0;width:12px}
+.legende{display:flex;flex-wrap:wrap;gap:4px 18px;padding:14px 0;font-size:14px;color:var(--muted)}
+.legende i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-inline-end:6px;background:var(--soft);border:1px solid var(--softink)}.legende .m{background:var(--accent)}
+#aide{display:none}
+.cle summary{font-size:14px;font-weight:500;color:var(--accent);padding:13px 0;cursor:pointer}.cle p{display:flex;gap:10px;padding:5px 0;font-size:15px}.cle svg{width:20px;height:20px;flex:none;color:var(--accent)}.cle b{font-weight:500;margin-inline-end:6px}
+@media(min-width:900px){:root{--col:84px}.deux{display:grid;grid-template-columns:minmax(0,1fr) 500px;gap:36px}#aide{display:inline}.txt{padding-inline-start:10px}.ligne.vu{background:var(--card)}}
+</style>
+<div id="app" hidden>
+  <header class="tete large">
+    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 24.5H9.5A3 3 0 0 0 6.5 27.5V39.5A3 3 0 0 0 9.5 42.5H38.5A3 3 0 0 0 41.5 39.5V27.5A3 3 0 0 0 38.5 24.5H32.5M7.4 25.4L22.2 35.8A3.2 3.2 0 0 0 25.8 35.8L40.6 25.4M15.5 31V11.5H18.5V7.5H29.5V11.5H32.5V31M24 7.5V3.5M18.5 11.5H29.5M19.5 15.5H28.5M19.5 19.5H28.5M19.5 23.5H28.5M19.5 27.5H28.5"/></svg>
+    <strong>John <b>McClean</b></strong>
+    <nav aria-label="Pages"><button data-vue="feuille">Feuille</button><button data-vue="dossiers">Dossiers</button><button data-vue="historique">Historique</button><button data-vue="reglages">Réglages</button></nav>
+  </header>
+  <main id="corps" class="large"></main>
+</div>
+
+<style>
+#detail{background:var(--bg);display:none;flex-direction:column;position:fixed;inset:0;z-index:5;padding:0 16px}
+#detail.ouvert{display:flex}
+.dt{display:flex;align-items:center;justify-content:space-between;padding:8px 0;font-size:14px;color:var(--muted)}
+.dt button{min-width:48px;padding:0 12px;border:0}.dt button:disabled{opacity:.35}
+.dc{flex:1;overflow:auto;padding-bottom:14px}
+.dc h2{font-size:22px;font-weight:500;line-height:1.25}
+.dc h3{font-size:14px;font-weight:500;color:var(--muted);margin:20px 0 6px}
+.dc ul{padding-inline-start:18px}.dc li{margin:4px 0}
+mark{background:var(--soft);color:inherit;padding:1px 2px;border-radius:3px}
+.sur{margin:16px 0 4px}.sur div{display:flex;justify-content:space-between;gap:10px;font-size:15px}.sur b,.balance b{font-weight:500}.sur span{color:var(--muted);font-size:14px}.sur>i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:6px}.sur i i{display:block;height:6px;border-radius:3px;background:var(--accent)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0;font-size:15px}dt{color:var(--muted)}dd{margin:0}
+.deja{border-top:1px solid var(--line);padding:8px 0;font-size:15px}.deja b{font-weight:500;display:block}
+.second{width:100%;margin:20px 0 6px}.avis{background:var(--soft);color:var(--softink);border-radius:12px;padding:14px;margin-top:20px;font-size:15px}.avis b{font-weight:500}
+.ext{white-space:pre-line;border-inline-start:2px solid var(--line);padding-inline-start:14px}
+.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 0 18px;border-top:1px solid var(--line)}
+.trois button{min-height:68px;padding:6px 4px;font-size:16px}.trois svg{width:20px;height:20px;display:block;margin:0 auto 4px}.trois small{display:block;font-size:13px;font-weight:400;margin-top:4px;color:var(--muted)}
+.trois [aria-checked=true]{background:var(--soft);color:var(--softink);border-color:var(--softink)}
+.trois .moi[aria-checked=true]{background:var(--accent);color:var(--on)}.trois .moi[aria-checked=true] small{color:inherit}
+.trois button:disabled{opacity:.55;cursor:not-allowed}
+@media(min-width:900px){#detail{display:flex;position:sticky;inset:auto;top:0;height:auto;max-height:calc(100vh - 92px);align-self:start;min-height:420px;z-index:1;padding:0 0 0 28px;border-inline-start:1px solid var(--line)}.fermer{visibility:hidden}.trois{order:1;border:0;padding:4px 0 20px}.dc{order:2;flex:0 1 auto}}
+#barre{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);z-index:3}
+#barre .large{display:flex;align-items:center;gap:14px;padding-top:12px;padding-bottom:14px}
+#barre p{flex:1;font-size:15px;color:var(--muted)}#barre button{min-height:54px;font-size:17px;white-space:nowrap}
+dialog{border:0;border-radius:22px;background:var(--bg);color:var(--ink);width:min(640px,calc(100% - 24px));max-height:92dvh;padding:22px 20px;overflow:auto}
+dialog::backdrop{background:#0009}
+.lettre{white-space:pre-line;font-size:15px;background:var(--card);border-radius:12px;padding:14px;margin:8px 0 18px}
+.pied{display:flex;gap:8px;position:sticky;bottom:-22px;background:var(--bg);padding:12px 0 22px;margin-bottom:-22px}.pied button{flex:1}
+.fini{padding:56px 0;max-width:520px}.fini ul{padding-inline-start:18px;margin:14px 0 24px}
+.ti{margin:18px 0 4px}
+.plie{border-bottom:1px solid var(--line)}.plie summary{display:flex;align-items:center;gap:12px;padding:12px 0;min-height:62px;cursor:pointer;list-style:none}.plie summary::-webkit-details-marker{display:none}
+.plie summary::after{content:"";width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);flex:none;margin:0 6px 4px}.plie[open] summary::after{transform:rotate(225deg);margin-bottom:-4px}
+.plie summary>span{flex:1}.plie summary b{display:block;font-weight:500}.plie summary em{font-style:normal;font-size:14px;color:var(--muted);text-align:end}.plie em.al{color:var(--danger)}.plie em.ok{color:var(--accent)}
+.rond{width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--softink);display:grid;place-items:center;flex:none}.rond svg{width:18px;height:18px}
+.dedans{padding:4px 0 24px;display:grid;gap:22px}.dedans h3{font-size:14px;font-weight:500;color:var(--muted);margin-bottom:10px}
+.frise{list-style:none;margin:0;padding:0 0 0 18px;border-inline-start:2px solid var(--line)}.frise li{position:relative;padding-bottom:16px}.frise li::before{content:"";position:absolute;inset-inline-start:-24px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--accent)}.frise li.al::before{background:var(--danger)}.frise b{font-weight:500;margin-inline-end:8px}.frise p{font-size:15px;color:var(--muted);margin-top:2px}
+.gestes{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+#cherche{width:100%;max-width:520px;display:block;font:16px Roboto,sans-serif;min-height:48px;border:1px solid var(--faded);border-radius:12px;background:var(--bg);color:var(--ink);padding:0 14px;margin:6px 0 12px}#cherche:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.filtres{display:flex;flex-wrap:wrap;gap:8px}.filtres button{min-height:44px;padding:0 14px;border-radius:22px;color:var(--muted)}.filtres [aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+@media(min-width:900px){.dedans:not(.un){grid-template-columns:minmax(0,1fr) 430px;gap:48px}.balance{display:grid;grid-template-columns:1fr 1fr;gap:20px}}
+.etat,.inter{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding:14px 0}.etat{flex-wrap:wrap}.etat p{flex:1 1 220px}.etat b,.inter b,.opt b{font-weight:500;display:block}.inter{cursor:pointer;min-height:66px}.inter>span{flex:1}
+[role=switch]{appearance:none;width:52px;height:32px;border-radius:16px;border:2px solid var(--faded);background:none;margin:0;cursor:pointer;position:relative;flex:none}[role=switch]::after{content:"";position:absolute;top:6px;inset-inline-start:6px;width:16px;height:16px;border-radius:50%;background:var(--faded)}[role=switch]:checked{background:var(--accent);border-color:var(--accent)}[role=switch]:checked::after{inset-inline-start:26px;background:var(--on)}
+input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.un1{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.champ{max-width:640px;gap:12px}.champ textarea,.champ input:not([type=range],[type=radio]){font:16px/1.4 Roboto,sans-serif;width:100%;min-height:48px;padding:11px 14px;border:1px solid var(--faded);border-radius:12px;background:var(--bg);color:var(--ink)}.champ [type=time],.champ [type=number]{width:150px!important}.champ form{display:grid;gap:8px}
+[type=range]{width:100%;height:44px;margin:0;accent-color:var(--accent)}.bouts{display:flex;justify-content:space-between}
+.regle{display:flex;align-items:center;border-bottom:1px solid var(--line)}.regle span{flex:1;overflow-wrap:anywhere}.regle button{border:0;min-height:44px;padding:0 0 0 12px}
+fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:4px}.opt{display:flex;gap:12px;padding:10px 0;cursor:pointer}.opt input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--accent);flex:none}
+.suivi{border-top:1px solid var(--line);padding:16px 0}.suivi h2{font-size:18px;font-weight:500}.suivi h2 span{font-size:14px}.suivi ol{margin:8px 0 12px;padding-inline-start:18px;color:var(--muted);font-size:15px}
+</style>
+<style>
+#inst{max-width:560px;padding-top:34px;padding-bottom:60px}
+.pas{display:flex;gap:6px;margin:0 0 26px}.pas i{flex:1;height:6px;border-radius:3px;background:var(--line)}.pas .ok{background:var(--accent)}
+#inst .corps{display:grid;gap:12px;margin:18px 0 26px}#inst label{font-weight:500}
+#inst input:not([type=radio]){font:16px Roboto,sans-serif;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--faded);border-radius:12px;background:var(--card);color:var(--ink)}
+.controle{list-style:none;padding:0}.controle li{display:flex;gap:12px;align-items:flex-start;border-bottom:1px solid var(--line);padding:12px 0}.controle svg{width:20px;height:20px;flex:none;color:var(--accent);margin-top:1px}.controle .al svg{color:var(--danger)}.controle span{flex:1}.controle b{font-weight:500;display:block}
+.maint{display:grid;gap:0 48px}.maint section{padding-bottom:10px}.maint h2{font-size:18px;font-weight:500;margin:26px 0 8px}
+@media(min-width:900px){.maint{grid-template-columns:1fr 1fr}}
+</style>
+<main id="inst" class="large" hidden></main>
+<dialog id="conf" aria-labelledby="cft"><h2 id="cft" style="font-size:22px;font-weight:500"></h2><p id="cfx" style="margin:10px 0 20px"></p><div class="gestes"><button id="cfn">Annuler</button><button class="plein" id="cfo"></button></div></dialog>
+<div id="barre" hidden><div class="large"><p id="bilan" role="status"></p><button class="plein" id="valider"></button></div></div>
+<dialog id="lettres" aria-labelledby="lt"><h2 id="lt" style="font-size:22px;font-weight:500"></h2><p class="d">Tout part en ton nom, d'un seul clic.</p><div id="lx"></div><div class="pied"><button id="lnon">Revenir</button><button class="plein" id="loui"></button></div></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i),mot=(n,s)=>n+' '+s+(n>1?'s':'');
+const ic={g:'<path d="M4 10.5l4 4 8-9"/>',e:'<path d="M3 3l14 14M8.200 5.200A8 8 0 0 1 10 5c4 0 6.800 3 8 5a14 14 0 0 1-2.400 2.900M5.200 6.600A13 13 0 0 0 2 10c1.200 2 4 5 8 5a8 8 0 0 0 3.300-.7M8.400 8.400a2.300 2.300 0 0 0 3.200 3.200"/>',s:'<path d="M17.500 2.500L2.500 8.500l6 3 3 6zM8.500 11.500l9-9"/>'};
+const nom={g:'Garder',e:'Ignorer',s:'Riposter'},sens={g:'Le mail reste dans ta boîte',e:"Rangé à part, l'expéditeur n'en sait rien",s:"Tu lui écris d'arrêter, et le robot surveille"};
+const M=[
+ {n:'Claire Martin',a:'c.martin@agence-cm.example',o:'Suite à notre échange',c:58,
+  plus:["Dit « comme convenu », mais tu ne lui as jamais écrit","Demande un rendez-vous dès le premier mail","Même texte reçu le 22 décembre d'une autre adresse"],moins:["T'écrit personnellement, sans lien de désinscription","Adresse authentique, liée à une vraie agence"],
+  id:[['Premier contact',"aujourd'hui"],['Mails reçus','1'],['Tu lui as écrit','jamais'],['Expéditeur','authentifié']],
+  t:"Bonjour,\n\n<mark>Comme convenu</mark>, je reviens vers vous au sujet de nos solutions de financement pour les entreprises de votre secteur.\n\nNous accompagnons déjà plusieurs structures de votre région. <mark>Seriez-vous disponible mardi à 10 h</mark> pour en parler ? Quinze minutes suffisent.\n\nBien à vous,\nClaire Martin\nChargée de clientèle",
+  av:[['22 décembre','Très proche : « Suite à notre échange », Paul Durand','Ignoré par toi']],k:'h'},
+ {n:'Salon des Artisans',a:'exposants@salon-artisans.example',o:'Votre stand pour 2027',c:54,
+  plus:["C'est une offre commerciale","Envoyé en nombre, avec un tarif « réduit »"],moins:["Tu as gardé un mail de salon en novembre","Une vraie date limite : 31 janvier","Lien de désinscription en règle"],
+  id:[['Premier contact','novembre'],['Mails reçus','2'],['Tu lui as écrit','jamais'],['Expéditeur','authentifié']],
+  t:"Bonjour,\n\nLes inscriptions pour l'édition 2027 sont ouvertes. <mark>Tarif réduit</mark> pour les exposants inscrits <mark>avant le 31 janvier</mark>.\n\nLe plan des emplacements et le règlement sont disponibles sur demande.\n\nL'équipe du salon",
+  av:[['14 novembre','Le salon revient en 2027','Gardé par toi']],k:'h'},
+ {n:'Boost Leads',a:'hello@boost-leads.example',o:'Nouvelle pub malgré ta demande',s:'Doublez vos rendez-vous dès janvier',c:99,
+  plus:["Tu as demandé l'arrêt le 8 décembre","Nouvelle pub reçue le 23 décembre","Aucune réponse à ta demande"],moins:[],
+  id:[['Premier contact','1er décembre'],['Mails reçus','2'],['Demande envoyée','8 décembre'],['Expéditeur','authentifié']],
+  t:"Bonjour,\n\n<mark>Doublez vos rendez-vous dès janvier !</mark> Notre méthode a déjà convaincu 300 entreprises.\n\nRéservez votre démonstration gratuite.\n\nL'équipe Boost Leads",
+  av:[['1er décembre','10 clients de plus par mois','Riposte le 8 décembre']],p:'s',k:'r',l:"Bonjour,\n\nLe 8 décembre, je vous ai adressé la demande ci-dessous. J'ai pourtant reçu un nouveau message de prospection le 23 décembre.\n\nMerci d'y donner suite sans délai. Je conserve l'ensemble de nos échanges et me réserve la possibilité de signaler cette situation aux autorités compétentes.\n\nCordialement"},
+ {n:'Service Livraison',a:'info@livraison-colis.example',o:'Arnaque probable : réglez 1,99 €',s:'Colis en attente : réglez 1,99 €',c:96,
+  plus:["L'expéditeur n'est pas celui qu'il prétend être","Réclame un paiement par un lien","Crée une urgence : 24 heures"],moins:[],
+  id:[['Premier contact',"aujourd'hui"],['Mails reçus','1'],['Tu lui as écrit','jamais'],['Expéditeur','non authentifié']],
+  t:"Cher client,\n\nVotre colis est bloqué. <mark>Réglez 1,99 € sous 24 heures</mark> pour le recevoir.\n\n[lien masqué par le robot]",av:[],p:'e',k:'e',x:1},
+ ...[['Formations Cap','Formez vos équipes en 2 jours',"Nos formations sont prises en charge à 100 %. Places limitées en janvier.",'Offre de formation envoyée en nombre',91],['Énergie Plus Pro','Baissez votre facture',"Votre contrat actuel est trop cher. Recevez une étude gratuite.",'Parle de ton contrat, mais aucun échange trouvé avec eux',93],['Agence Pixel Nord','Votre site mérite mieux',"Nous avons analysé votre site et repéré 12 points à corriger.",'Deuxième relance en une semaine',95],['Mutuelle Direct','Votre devis en 3 minutes',"Comparez et économisez dès ce mois-ci.",'Envoyé en nombre',96],['Imprim Rapide','Cartes de visite à moitié prix',"Offre valable jusqu'à dimanche.",'Envoyé en nombre',97],['Lead Express','500 contacts qualifiés',"Un fichier à jour, livré en 24 h.","Vend des fichiers d'adresses",98],['Web Turbo','Première page garantie',"Passez devant vos concurrents en 30 jours.",'Troisième mail identique',98],['Crédit Flash Pro','50 000 € sous 48 h',"Sans justificatif, réponse immédiate.",'Envoyé en nombre',99]].map(([n,o,t,q,s])=>({n,o,c:s,p:'e',k:'e',a:'contact@'+n.toLowerCase().normalize('NFD').replace(/[^a-z]+/g,'')+'.example',plus:[q,"Offre que tu n'as pas demandée"],moins:s<95?["Le sujet peut concerner ton entreprise"]:[],id:[['Premier contact','décembre'],['Mails reçus',/[Dd]euxième/.test(q)?'2':/Troisième/.test(q)?'3':'1'],['Tu lui as écrit','jamais'],['Expéditeur','authentifié']],t:`Bonjour,\n\n<mark>${t}</mark>\n\nRépondez simplement à ce mail pour en savoir plus.\n\nL'équipe ${n}`,av:[]})).map(m=>m.n=='Web Turbo'?{...m,a:'noreply@webturbo.example',id:[...m.id,['Où écrire','contact@webturbo.example, trouvé en bas du mail']],ou:"L'expéditeur est en noreply. Contact trouvé en bas du mail."}:m.n=='Crédit Flash Pro'?{...m,a:'noreply@creditflashpro.example',x:2,id:[...m.id,['Où écrire','aucun contact trouvé']],plus:[...m.plus,"N'indique aucun moyen de demander l'arrêt"]}:m)
+];
+const D=[
+ {n:'Boost Leads',et:'A recommencé',al:1,suite:'Relance prête à partir',m:2,
+  inf:[['Demande',"d'arrêt, le 8 décembre"],['Mails reçus','2, dont 1 après ta demande'],['Réponse','aucune']],
+  f:[['1er décembre','Première pub reçue','10 clients de plus par mois. Notre équipe vous rappelle quand vous voulez.'],['8 décembre',"Demande d'arrêt envoyée","Je vous demande de cesser tout envoi de prospection à cette adresse et de la retirer de vos fichiers."],['23 décembre','Nouvelle pub reçue','Doublez vos rendez-vous dès janvier !',1]],b:['Préparer les preuves']},
+ {n:'Promo Bureau',et:'A répondu',al:1,suite:'À toi de juger la réponse',
+  inf:[['Demande',"d'arrêt, le 10 décembre"],['Mails reçus','3, aucun depuis'],['Réponse','le 17 décembre']],
+  f:[['2 au 9 décembre','3 pubs reçues','Fournitures à prix cassés, offre de fin d\'année.'],['10 décembre',"Demande d'arrêt envoyée","Je vous demande de cesser tout envoi de prospection à cette adresse."],['17 décembre','Réponse reçue',"Votre adresse a été retirée de notre liste. Elle provenait d'un annuaire professionnel en ligne."]],b:['Satisfait, classer','Pas satisfait']},
+ {n:'Fichier Express',et:'Réponse attendue',suite:'Encore 9 jours pour répondre',j:[22,31],
+  inf:[['Demande','RGPD complète, car le mail citait ton nom'],['Échéance','7 janvier'],['Réponse','accusé automatique, qui ne compte pas']],
+  f:[['4 décembre','Pub à ton nom reçue','Bonjour Camille, votre fiche est en ligne dans notre annuaire.'],['7 décembre','Demande RGPD envoyée',"Je m'oppose à l'utilisation de mes données et je demande leur origine et leur effacement."],['7 décembre','Accusé automatique',"Nous avons bien reçu votre message et le traiterons dès que possible."]],b:['Préparer les preuves']},
+ {n:'Data Contact Pro',et:'Respecte ta demande',ok:1,suite:'Classement automatique le 31 janvier',
+  inf:[['Demande',"d'arrêt, le 2 décembre"],['Mails reçus','4, aucun depuis'],['Réponse','aucune, mais les envois ont cessé']],
+  f:[['Novembre','4 pubs reçues','Des bases de données ciblées pour votre activité.'],['2 décembre',"Demande d'arrêt envoyée","Je vous demande de cesser tout envoi de prospection à cette adresse."]],b:['Classer maintenant']}];
+const V='Vendredi 25 décembre',T='Mardi 22 décembre',H=[
+ {j:V,n:'Atelier Lumière',o:'Demande de tarif pour un événement',d:'g',par:'Le robot',r:"Un client potentiel : il pose une question précise et laisse son téléphone.",c:94},
+ {j:V,n:'Assurance Sereine',o:'Votre protection offerte 3 mois',d:'e',par:'Le robot',r:"Offre non demandée, envoyée en nombre.",c:97},
+ {j:V,n:'Transports Vallée',o:'Changement de nos horaires',d:'g',par:'Toi',r:"Le robot proposait d'ignorer. Tu as corrigé, et l'adresse est maintenant toujours gardée.",c:71,z:1},
+ {j:V,n:'Promo Textile',o:'T-shirts personnalisés',d:'e',par:'Ta règle',r:"Tu ignores déjà tout le domaine promo-textile.example depuis le 11 décembre."},
+ {j:T,n:'Paul Durand',o:'Suite à notre échange',d:'e',par:'Toi',r:"Le robot hésitait : aucun échange trouvé dans tes envois.",c:60},
+ {j:T,n:'Cabinet Horizon',o:'Attestation annuelle',d:'g',par:'Le robot',r:"Contact connu : tu lui as écrit 6 fois. L'IA n'a pas été consultée."},
+ {j:'Jeudi 10 décembre',n:'Promo Bureau',o:"Demande d'arrêt envoyée",d:'s',par:'Toi',r:"Lettre relue et envoyée à contact@promo-bureau.example."},
+ {j:'Mardi 8 décembre',n:'Boost Leads',o:"Demande d'arrêt envoyée",d:'s',par:'Toi',r:"Lettre relue et envoyée à contact@boost-leads.example."}].map((x,i)=>({...x,id:'h'+i}));
+const G={h:'Le robot hésite, à toi de choisir',r:'Il a recommencé',e:'À ignorer, du moins sûr au plus sûr'};
+const neuf=()=>({c:M.map(m=>m.p||''),moi:M.map(()=>0),fini:0,h:[],o:{},ap:{},dc:{},m:{v:'0.3',maj:0,sv:0,diag:0},r:{tri:0,env:0,pause:0,seuil:90,int:"Les offres de matières premières et de matériel d'occasion m'intéressent.\nLes salons de la région aussi.",jours:['mar','ven'],h:'08:00',ia:'claude',max:100,sig:'',regles:[['g','transports-vallee.example'],['g','c.robin@orange.example'],['e','promo-textile.example'],['e','boost-leads.example']]}});
+let e=neuf(),vue='mail',sel=0,filtre='',cherche='';
+const nb=k=>e.c.filter(x=>x==k).length,reste=()=>e.c.filter(x=>!x).length;
+const lettre=m=>m.l||`Bonjour,\n\nVous avez envoyé un message de prospection à contact@exemple.fr. Cette offre ne m'intéresse pas.\n\nJe vous demande de cesser tout envoi de prospection à cette adresse et de la retirer de vos fichiers.\n\nMerci de me confirmer que c'est fait et de m'indiquer comment vous avez obtenu cette adresse.\n\nCordialement`;
+const svg=k=>`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[k]}</svg>`;
+const rad=(i,k)=>`role="radio" aria-checked="${e.c[i]==k}" data-i="${i}" data-k="${k}" ${k=='s'&&M[i].x?'disabled':''}`;
+
+function feuille(){
+ if(e.fini)return `<div class="fini"><h1>C'est réglé</h1><ul><li>${mot(nb('g'),'mail')} à garder</li><li>${mot(nb('e'),'mail')} à ignorer</li><li>${mot(nb('s'),'lettre')} de riposte</li>${reste()?`<li>${mot(reste(),'mail')} sans choix, de retour au prochain rapport</li>`:''}</ul><p class="d" style="margin-bottom:20px">Simulation : rien n'est parti. Prochain rapport vendredi à 8 h.</p><button id="annuler">Annuler et revenir à la feuille</button></div>`;
+ let g='',h='';
+ M.forEach((m,i)=>{if(m.k!=g){g=m.k;h+=`<h2 class="groupe">${G[g]}</h2>`}
+  h+=`<div class="rang ligne" data-l="${i}" role="radiogroup" aria-label="${m.n}"><button class="txt" data-o="${i}"><span class="n">${m.n}</span><span class="o ${m.k=='r'||m.x==1?'alerte':''}">${m.o}</span></button>${['g','e','s'].map(k=>`<button class="choix" ${rad(i,k)} aria-label="${nom[k]}"><i>${svg(k)}</i></button>`).join('')}</div>`});
+ return `<div class="deux"><section><div class="rang cols"><p><b>${M.length} mails</b>depuis vendredi</p>${['g','e','s'].map(k=>`<div><b data-n="${k}"></b>${svg(k)}<span>${nom[k]}</span></div>`).join('')}</div><details class="cle"><summary>Que fait chaque choix ?</summary>${['g','e','s'].map(k=>`<p>${svg(k)}<span><b>${nom[k]}</b> ${sens[k]}</span></p>`).join('')}</details>${h}<p class="legende"><span><i></i>Proposé par le robot</span><span><i class="m"></i>Choisi par toi</span><span id="aide">Clavier : ↑ ↓ changer de mail, G, I, R choisir, V valider</span></p></section><aside id="detail" aria-label="Détail du mail"></aside></div>`;
+}
+const barre=m=>`<div class="sur"><div><b>${m.c<75?'Le robot hésite':m.x==1?'Arnaque probable':'Démarchage presque sûr'}</b><span>certitude ${m.c} %</span></div><i><i style="width:${m.c}%"></i></i></div>`;
+function detail(){
+ const d=$('detail');if(!d)return;const i=sel,m=M[i];
+ d.innerHTML=`<div class="dt"><button class="fermer" data-f>Fermer</button><span>${i+1} sur ${M.length}</span><span><button data-o="${i-1}" ${i?'':'disabled'} aria-label="Mail précédent">↑</button><button data-o="${i+1}" ${i<M.length-1?'':'disabled'} aria-label="Mail suivant">↓</button></span></div>
+ <div class="dc" tabindex="0" aria-label="Analyse"><h2>${m.s||m.o}</h2><p class="d">${m.n}, ${m.a}</p>${barre(m)}
+ <div class="balance"><div><h3>Fait penser à une pub</h3><ul>${m.plus.map(x=>`<li>${x}</li>`).join('')}</ul></div>${m.moins.length?`<div><h3>Fait penser à un vrai mail</h3><ul>${m.moins.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}</div>
+ <h3>Le mail en entier</h3><p class="ext">${m.t}</p><p class="d">Surligné : ce qui a compté pour le robot.</p>
+ <h3>L'expéditeur</h3><dl>${m.id.map(([a,b])=>`<dt>${a}</dt><dd class="${/^(non|aucun)/.test(b)?'alerte':''}">${b}</dd>`).join('')}</dl>
+ ${m.av.length?`<h3>Déjà vu</h3>${m.av.map(x=>`<p class="deja"><b>${x[1]}</b><span class="d">${x[0]}, ${x[2].toLowerCase()}</span></p>`).join('')}`:''}
+ ${m.c<75?(e.ap[i]?`<div class="avis"><b>Deuxième avis</b><p>${i?"Le règlement et la date limite existent vraiment. À garder si tu veux exposer en 2027, sinon à ignorer sans riposter.":"Plutôt un démarchage déguisé : la formule « comme convenu » revient dans deux mails d'expéditeurs différents."}</p></div>`:`<button class="second" data-ap="${i}">Demander un deuxième avis</button><p class="d">Une IA plus puissante relit le mail entier. Il sera envoyé à Claude.</p>`):''}</div>
+ <div class="trois" role="radiogroup" aria-label="Ta décision">${[['g','reste en boîte'],['e','sans rien dire'],['s',m.x==1?'trop risqué':m.x?'aucun contact':m.l?'par une relance':'par une lettre']].map(([k,s])=>`<button data-d class="${e.moi[i]?'moi':''}" ${rad(i,k)}>${svg(k)}${nom[k]}<small>${s}</small></button>`).join('')}</div>`;
+}
+function maj(){
+ document.querySelectorAll('.choix').forEach(b=>{const i=+b.dataset.i;b.setAttribute('aria-checked',e.c[i]==b.dataset.k);b.classList.toggle('moi',!!e.moi[i])});
+ document.querySelectorAll('[data-n]').forEach(b=>b.textContent=nb(b.dataset.n));
+ document.querySelectorAll('.ligne').forEach(l=>l.classList.toggle('vu',+l.dataset.l==sel));
+ const r=reste();$('valider').textContent=`Valider ${M.length-r} choix`;$('bilan').textContent=r?`${mot(r,'mail')} sans choix`:'Tout est choisi';detail();
+}
+function dessine(){
+ $('mail').hidden=vue!='mail';$('app').hidden=vue=='mail'||vue=='install';$('inst').hidden=vue!='install';$('barre').hidden=vue!='feuille'||!!e.fini;
+ document.querySelectorAll('[data-vue]').forEach(b=>{const o=b.dataset.vue==vue||(vue=='maintenance'&&b.dataset.vue=='reglages');if(b.closest('nav'))o?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');if(b.closest('.essai'))b.setAttribute('aria-pressed',o||(!['mail','install'].includes(vue)&&b.dataset.vue=='feuille'))});
+ if(vue=='mail'){$('objet').textContent=reste()?`${reste()} choix à faire, ${M.length-reste()} propositions à valider`:'Tout est choisi, il reste à valider';
+  $('mliste').innerHTML=M.map((m,i)=>`<li><button data-ouvre="${i}"><span><b>${m.n}</b> ${m.o}</span><em>${e.c[i]?nom[e.c[i]]:'À choisir'}</em></button></li>`).join('');return}
+ if(vue=='install'){installe();return}
+ $('corps').innerHTML={feuille,dossiers,historique,reglages,maintenance}[vue]();if(vue=='feuille'&&!e.fini)maj();
+}
+const dossiers=()=>{const a=D.filter(x=>!e.dc[x.n]);return `<h1 class="ti">${mot(a.length,'dossier')} de riposte</h1><p class="d">${a.filter(x=>x.al).length} ${a.filter(x=>x.al).length>1?'attendent':'attend'} un geste de ta part.</p>`+a.map(x=>`<details class="plie"><summary><span><b>${x.n}</b><span class="d">${x.suite}</span></span><em class="${x.ok?'ok':x.al?'al':''}">${x.et}</em></summary><div class="dedans"><div><h3>Ce qui s'est passé</h3><ol class="frise">${x.f.map(f=>`<li class="${f[3]?'al':''}"><b>${f[1]}</b><span class="d">${f[0]}</span><p>« ${f[2]} »</p></li>`).join('')}</ol></div><div><h3>Où on en est</h3><dl>${x.inf.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${x.j?`<div class="sur"><div><b>Délai de réponse</b><span>${x.j[0]} jours sur ${x.j[1]}</span></div><i><i style="width:${x.j[0]/x.j[1]*100}%"></i></i></div>`:''}<div class="gestes">${x.m?`<button class="plein" data-ouvre="${x.m}">Voir la relance</button>`:''}${x.b.map(b=>`<button data-g="${x.n}" data-t="${b}">${b}</button>`).join('')}</div></div></div></details>`).join('')};
+const tout=()=>[...e.h,...H].map(x=>e.o[x.id]?{...x,d:'g',par:'Toi',z:1,r:"Remis dans ta boîte. Le robot gardera les prochains mails de cette adresse."}:x);
+const lignesH=()=>{let j='',h='';const q=cherche.toLowerCase(),l=tout().filter(x=>(!filtre||(filtre=='z'?x.z:x.d==filtre))&&(x.n+' '+x.o).toLowerCase().includes(q));
+ l.forEach(x=>{if(x.j!=j){j=x.j;h+=`<h2 class="groupe">${j}</h2>`}h+=`<details class="plie"><summary><i class="rond">${svg(x.d)}</i><span><b>${x.n}</b><span class="d">${x.o}</span></span><em>${x.par}</em></summary><div class="dedans un"><dl><dt>Décision</dt><dd>${nom[x.d]}</dd><dt>Prise par</dt><dd>${x.par}</dd>${x.c?`<dt>Certitude</dt><dd>${x.c} %</dd>`:''}<dt>Raison</dt><dd>${x.r}</dd></dl>${x.d=='e'?`<div class="gestes"><button data-rem="${x.id}">Remettre dans ma boîte</button></div>`:x.d=='s'?'<p class="d">Une lettre envoyée ne peut pas être annulée. Le suivi est dans Dossiers.</p>':''}</div></details>`});
+ return h||'<p style="padding:30px 0">Aucun mail ne correspond.</p>'};
+const historique=()=>`<h1 class="ti">Historique</h1><label class="d" for="cherche">Chercher un expéditeur ou un sujet</label><input id="cherche" type="search" value="${cherche.replace(/[&"<]/g,'')}"><div class="filtres">${[['','Tout'],['g','Gardés'],['e','Ignorés'],['s','Ripostes'],['z','Corrigés par toi']].map(([k,t])=>`<button data-fi="${k}" aria-pressed="${filtre==k}">${t}</button>`).join('')}</div><div id="lh">${lignesH()}</div>`;
+
+const esc=s=>String(s).replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
+const JR=[['lun','Lundi'],['mar','Mardi'],['mer','Mercredi'],['jeu','Jeudi'],['ven','Vendredi'],['sam','Samedi'],['dim','Dimanche']];
+const RES={int:()=>e.r.int.trim()?e.r.int.split('\n')[0]:'Rien de précisé',
+ regles:()=>`${e.r.regles.filter(x=>x[0]=='g').length} toujours gardés, ${e.r.regles.filter(x=>x[0]=='e').length} toujours ignorés`,
+ seuil:()=>`Ignorer à partir de ${e.r.seuil} % de certitude`,
+ rap:()=>e.r.jours.length?JR.filter(j=>e.r.jours.includes(j[0])).map((j,i)=>i?j[1].toLowerCase():j[1]).join(', ').replace(/, ([^,]*)$/,' et $1')+' à '+e.r.h.replace(/^0/,'').replace(':',' h ').replace(' h 00',' h'):'Aucun rapport',
+ let:()=>e.r.sig.trim()?'Signées '+e.r.sig.split('\n')[0]:'Signature à remplir',
+ ia:()=>({claude:'Claude',eu:'IA ouverte en Europe',non:'Sans IA'})[e.r.ia]+(e.r.ia=='non'?', tes règles seulement':`, ${e.r.max} mails par jour au plus`),
+ boite:()=>'contact@exemple.fr, connectée'};
+const effet=()=>{const l=M.filter(m=>m.k=='e'),n=l.filter(m=>m.c>=e.r.seuil).length;return `Avec ce réglage, sur ta feuille du jour : ${mot(n,'mail')} à ignorer, ${M.length-1-n} à choisir toi-même.`};
+const listeR=k=>e.r.regles.map((x,i)=>x[0]==k?`<div class="regle"><span>${esc(x[1])}</span><button data-sup="${i}" aria-label="Retirer ${esc(x[1])}">Retirer</button></div>`:'').join('')||'<p class="d">Aucun pour le moment.</p>';
+const lesRegles=()=>`<h3>Toujours garder</h3>${listeR('g')}<h3 style="margin-top:20px">Toujours ignorer</h3>${listeR('e')}`;
+const sw=(k,t,d)=>`<label class="inter"><span><b>${t}</b><span class="d" data-sw="${k}">${d[e.r[k]?1:0]}</span></span><input type="checkbox" role="switch" id="r-${k}" ${e.r[k]?'checked':''}></label>`;
+const SW={tri:["En test : il montre ses choix, rien ne bouge","Actif : les mails ignorés changent de dossier"],env:["En test : les lettres s'affichent, rien ne part","Actif : les lettres partent quand tu valides"]};
+const pli=(k,t,h)=>`<details class="plie" data-pli="${k}"><summary><span><b>${t}</b><span class="d un1" data-res="${k}">${esc(RES[k]())}</span></span></summary><div class="dedans un champ">${h}</div></details>`;
+const reglages=()=>`<h1 class="ti">Réglages</h1><p class="d">Tout s'enregistre au fur et à mesure.</p>
+ <div class="etat"><p><b id="etat">${e.r.pause?'Robot en pause':'Le robot va bien'}</b><span class="d">Dernier passage il y a 2 min. Sauvegarde cette nuit. IA : 0,03 € ce mois-ci.</span></p><button data-pause>${e.r.pause?'Reprendre':'Mettre en pause'}</button><button data-vue="maintenance">Maintenance</button></div>
+ ${sw('tri','Ranger les mails',SW.tri)}${sw('env','Envoyer les lettres',SW.env)}
+ <h2 class="groupe">Comment il trie</h2>
+ ${pli('int',"Ce qui m'intéresse",`<label for="r-int">Écris-le comme à un collègue. Le robot en tient compte pour chaque mail.</label><textarea id="r-int" rows="4">${esc(e.r.int)}</textarea>`)}
+ ${pli('regles','Mes règles',`<form id="ajout"><label for="r-adr">Ajouter une adresse ou un domaine</label><input id="r-adr" autocomplete="off" placeholder="exemple.fr ou nom@exemple.fr"><p class="alerte" id="r-err" role="alert"></p><div class="gestes" style="margin-top:8px"><button value="g">Toujours garder</button><button value="e">Toujours ignorer</button></div></form><div id="regles">${lesRegles()}</div>`)}
+ ${pli('seuil','Prudence',`<label for="r-seuil">En dessous de ce seuil, il te demande au lieu d'ignorer.</label><input type="range" id="r-seuil" min="70" max="99" value="${e.r.seuil}"><div class="bouts d"><span>Il décide plus</span><span>Il demande plus</span></div><p id="effet">${effet()}</p>`)}
+ <h2 class="groupe">Rapports et lettres</h2>
+ ${pli('rap','Rapport par mail',`<p>Quels jours ?</p><div class="filtres">${JR.map(j=>`<button data-jour="${j[0]}" aria-pressed="${e.r.jours.includes(j[0])}">${j[1]}</button>`).join('')}</div><label for="r-h">À quelle heure ?</label><input type="time" id="r-h" value="${e.r.h}">`)}
+ ${pli('let','Lettres de riposte',`<label for="r-sig">Ta signature, en bas de chaque lettre</label><textarea id="r-sig" rows="3" placeholder="Prénom Nom, entreprise">${esc(e.r.sig)}</textarea><h3 style="margin-top:20px">Les trois modèles</h3>${[["Demande d'arrêt","Le cas courant : une pub reçue sur ton adresse d'entreprise."],['Demande RGPD',"Quand le mail utilise ton nom ou une autre donnée personnelle."],['Relance',"Après une nouvelle pub, ou un mois sans réponse à une demande RGPD."]].map(x=>`<p class="deja"><b>${x[0]}</b><span class="d">${x[1]}</span></p>`).join('')}<p class="d">À faire relire par un juriste avant d'activer l'envoi.</p>`)}
+ <h2 class="groupe">Technique</h2>
+ ${pli('ia','Intelligence artificielle',`<fieldset><legend>Qui aide à trier ?</legend>${[['claude','Claude',"Reçoit l'expéditeur, l'objet et le début des mails d'inconnus."],['eu','IA ouverte hébergée en Europe',"Reçoit la même chose, chez l'hébergeur que tu choisis."],['non','Aucune',"Rien ne sort du Pi. Les inconnus te sont tous demandés."]].map(x=>`<label class="opt"><input type="radio" name="ia" value="${x[0]}" ${e.r.ia==x[0]?'checked':''}><span><b>${x[1]}</b><span class="d">${x[2]}</span></span></label>`).join('')}</fieldset><label for="r-max">Mails analysés par jour, au plus</label><input type="number" id="r-max" min="10" max="500" value="${e.r.max}" inputmode="numeric"><p class="d">Le deuxième avis envoie le mail entier, et seulement quand tu cliques.</p>`)}
+ ${pli('boite','Boîte mail',`<dl><dt>Adresse</dt><dd>contact@exemple.fr</dd><dt>Connexion</dt><dd>sécurisée, vérifiée il y a 2 min</dd><dt>Mails ignorés</dt><dd>dossier « Démarchage »</dd></dl><p class="d">Les mots de passe se changent sur le Raspberry Pi. Ils n'apparaissent jamais ici.</p><div class="gestes"><button data-essai>Tester la connexion</button></div>`)}`;
+const ok=(t,d,al)=>`<li class="${al?'al':''}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${al?'<path d="M10 4v7M10 15v.1"/>':ic.g}</svg><span><b>${t}</b><span class="d">${d}</span></span></li>`;
+const ET=['Sauvegarde','Installation','Vérification'];
+const majour=()=>{const m=e.m;if(m.maj==4)return `<p>Version 0.4 installée. Tout a été vérifié.</p><div class="gestes"><button data-m="retour">Revenir à la 0.3</button></div>`;
+ if(m.maj)return `<div class="sur" role="status"><div><b>${ET[m.maj-1]} en cours</b><span>étape ${m.maj} sur 3</span></div><i><i style="width:${m.maj*33}%"></i></i></div><p class="d">Tes mails arrivent normalement pendant ce temps.</p>`;
+ return `<p><b style="font-weight:500">Version 0.4 prête</b></p><ul style="padding-inline-start:18px;margin:6px 0"><li>Repère mieux les faux « suite à notre échange »</li><li>Relance possible depuis l'historique</li></ul><p class="d">Sauvegarde automatique avant. En cas de problème, retour seul à la version actuelle.</p><div class="gestes"><button class="plein" data-m="installer">Installer</button></div>`};
+const maintenance=()=>`<button data-vue="reglages" style="border:0;padding:0;margin-top:8px">Retour aux réglages</button><h1 class="ti">Maintenance</h1><p class="d">Raspberry Pi et version ${e.m.maj==4?'0.4':'0.3'} du robot</p><div class="maint">
+ <section><h2>Santé</h2><ul class="controle">${ok('Robot en marche','depuis 12 jours, sans erreur')}${ok('Internet connecté','une coupure de 3 minutes cette nuit, mails rattrapés')}${ok('Température normale','47 °C')}${ok('Carte mémoire','18 % utilisés, aucun signe d\'usure')}${ok('Sécurité du système','corrections installées cette nuit')}</ul></section>
+ <section><h2>Mise à jour</h2><div id="maj">${majour()}</div>
+ <h2>Sauvegarde</h2><p id="sv">${e.m.sv?'Dernière sauvegarde : à l\'instant, sur la clé USB.':'Dernière sauvegarde : cette nuit à 3 h, sur la clé USB.'}</p><div class="gestes"><button data-m="sauver">Sauvegarder maintenant</button><button data-m="restaurer">Restaurer</button></div></section>
+ <section><h2>Un souci ?</h2><p>Le diagnostic vérifie tout et t'explique quoi faire.</p><div id="diag">${diag()}</div></section>
+ <section><h2>Redémarrer ou éteindre</h2><p class="d">Ne débranche jamais le Pi sans l'éteindre : la carte pourrait s'abîmer.</p><div class="gestes"><button data-m="redemarrer">Redémarrer</button><button data-m="eteindre">Éteindre</button></div></section></div>`;
+const diag=()=>e.m.diag?`<ul class="controle">${ok('Connexion à la boîte mail','réponse en moins d\'une seconde')}${ok('Intelligence artificielle','clé acceptée, crédit suffisant')}${ok('Clé USB bientôt pleine','Il reste de la place pour 6 jours. Supprime d\'anciennes sauvegardes ou change de clé.',1)}</ul><div class="gestes"><button data-m="copier">Copier le rapport</button></div><p class="d" style="margin-top:8px">À coller dans Claude Code. Il ne contient ni mail, ni adresse, ni mot de passe.</p>`:`<div class="gestes"><button data-m="diag">Lancer le diagnostic</button></div>`;
+let cfs=null;function confirme(t,x,b,f){$('cft').textContent=t;$('cfx').textContent=x;$('cfo').textContent=b;cfs=f;$('conf').showModal()}
+$('cfn').onclick=()=>$('conf').close();$('cfo').onclick=()=>{$('conf').close();cfs?.()};
+const dmaj=()=>{if($('maj'))$('maj').innerHTML=majour()};
+function maint(k,b){const m=e.m;
+ if(k=='installer'){m.maj=1;dmaj();const n=()=>{if(m.maj<1||m.maj>3||m!==e.m)return;m.maj++;if(m.maj==4&&vue=='maintenance')dessine();else dmaj();if(m.maj<4)setTimeout(n,1100)};setTimeout(n,1100)}
+ if(k=='retour')confirme('Revenir à la version 0.3 ?','Tes règles, tes dossiers et ton historique sont conservés.','Revenir',()=>{m.maj=0;dessine()});
+ if(k=='sauver'){m.sv=1;$('sv').textContent="Dernière sauvegarde : à l'instant, sur la clé USB."}
+ if(k=='restaurer')confirme('Restaurer la sauvegarde de cette nuit ?','Tes règles et tes dossiers reviennent à leur état de 3 h. Tes mails ne changent pas.','Restaurer',()=>{b.textContent='Restaurée (simulation)'});
+ if(k=='redemarrer')confirme('Redémarrer le Raspberry Pi ?','La page sera absente environ 2 minutes. Aucun mail ne sera perdu.','Redémarrer',()=>{b.textContent='Redémarrage (simulation)'});
+ if(k=='eteindre')confirme('Éteindre le Raspberry Pi ?','Le tri s\'arrête. Pour le rallumer, il faudra être sur place et rebrancher l\'alimentation.','Éteindre',()=>{b.textContent='Éteint (simulation)'});
+ if(k=='diag'){m.diag=1;$('diag').innerHTML=diag()}
+ if(k=='copier'){const f=t=>b.textContent=t;try{navigator.clipboard.writeText('John McClean 0.3\nBoîte mail : OK\nIA : OK\nClé USB : 6 jours restants\nTempérature : 47 °C').then(()=>f('Copié'),()=>f('Copie refusée par le navigateur'))}catch{f('Copie refusée par le navigateur')}}}
+// assistant d'installation, champs volontairement non modifiables
+let pas=0,neuve=1;
+const ch=(id,l,v,t)=>`<div><label for="i-${id}">${l}</label><input id="i-${id}" type="${t||'text'}" value="${v}" readonly></div>`;
+const PAS=[
+ ()=>['Bienvenue',"Le robot est installé. Il reste 5 minutes de réglages.",`<label class="opt"><input type="radio" name="neuve" value="1" ${neuve?'checked':''}><span><b>Première installation</b><span class="d">On règle tout ensemble, étape par étape.</span></span></label><label class="opt"><input type="radio" name="neuve" value="0" ${neuve?'':'checked'}><span><b>Restaurer une sauvegarde</b><span class="d">Branche la clé USB. Tes règles et tes dossiers reviennent.</span></span></label>`],
+ ()=>['Protège la page',"Ce mot de passe ouvre la page du robot. Choisis-en un nouveau, différent de celui de ta boîte mail.",ch('p1','Mot de passe','exemple-maquette','password')+ch('p2','Encore une fois','exemple-maquette','password')],
+ ()=>['Ta boîte mail',"Les mêmes informations que dans Thunderbird.",ch('ad','Adresse','contact@exemple.fr')+ch('sv','Serveur','imap.exemple.fr')+ch('mp','Mot de passe de la boîte','exemple-maquette','password')+'<p class="d">Il reste chiffré sur le Pi et ne sera plus jamais affiché.</p>'],
+ ()=>["L'intelligence artificielle","Elle aide à trier les mails d'inconnus. Tu pourras en changer dans les réglages.",ch('cl','Clé Claude','exemple-maquette','password')+'<p class="d">Le robot envoie à Claude l\'expéditeur, l\'objet et le début de ces mails. Sans clé, il trie avec tes règles seulement.</p>'],
+ ()=>['Dernière vérification',"Le robot a tout essayé pour de vrai, sans rien modifier.",`<ul class="controle">${ok('Boîte mail connectée','41 mails lus, aucun déplacé')}${ok('Dossiers prêts à créer','À ignorer, À garder, Riposter')}${ok('Claude répond','un mail d\'essai bien classé')}${ok('Clé USB détectée','première sauvegarde faite')}</ul><p>Il démarre en mode test. Premier rapport mardi à 8 h.</p>`]];
+function installe(){const [t,s,h]=PAS[pas]();$('inst').innerHTML=`<div class="pas" role="img" aria-label="Étape ${pas+1} sur ${PAS.length}">${PAS.map((x,i)=>`<i class="${i<=pas?'ok':''}"></i>`).join('')}</div><h1>${t}</h1><p class="d" style="font-size:16px;margin-top:6px">${s}</p><div class="corps">${h}</div><div class="pied" style="position:static;margin:0;padding:0">${pas?'<button data-pas="-1">Retour</button>':''}<button class="plein" data-pas="1">${pas==PAS.length-1?'Ouvrir la feuille':!pas&&!neuve?'Restaurer':'Continuer'}</button></div><p class="d" style="margin-top:22px">Maquette : les champs sont remplis d'avance. N'y mets aucun vrai mot de passe.</p>`}
+function resume(){document.querySelectorAll('[data-res]').forEach(x=>x.textContent=RES[x.dataset.res]());for(const k in SW){const x=document.querySelector(`[data-sw=${k}]`);if(x)x.textContent=SW[k][e.r[k]?1:0]}}
+const petit=()=>innerWidth<900;
+function va(v){vue=v;dessine();scrollTo(0,0)}
+function montre(i,ouvrir){if(i<0||i>=M.length)return;sel=i;maj();if(ouvrir&&petit()){$('detail').classList.add('ouvert');document.body.style.overflow='hidden'}document.querySelector(`[data-l="${i}"]`)?.scrollIntoView({block:'nearest'})}
+function ferme(){$('detail')?.classList.remove('ouvert');document.body.style.overflow=''}
+function choisis(i,k,suite){if(k=='s'&&M[i].x)return;e.c[i]=k;e.moi[i]=1;sel=i;maj();if(suite){if(i<M.length-1)montre(i+1);else ferme()}}
+function termine(){$('lettres').close();ferme();e.fini=1;e.h=M.map((m,i)=>({id:'m'+i,j:"Aujourd'hui",n:m.n,o:e.c[i]=='s'?(m.l?'Relance envoyée':"Demande d'arrêt envoyée"):m.o,d:e.c[i],par:e.moi[i]?'Toi':'Le robot',z:e.moi[i]&&m.p&&m.p!=e.c[i]?1:0,c:m.c,r:m.plus[0]+'.'})).filter(x=>x.d);dessine();scrollTo(0,0)}
+function valide(){const s=M.filter((m,i)=>e.c[i]=='s');if(!s.length)return termine();
+ $('lt').textContent=`${mot(s.length,'lettre')} à relire`;$('lx').innerHTML=s.map(m=>`<h3 style="font-size:16px;font-weight:500;margin:20px 0 0">${m.n}${m.l?', relance':''}</h3><p class="d">À : contact@${m.a.split('@')[1]}${m.ou?'<br>'+m.ou:''}</p><div class="lettre">${lettre(m)}</div>`).join('');$('loui').textContent=s.length>1?'Tout envoyer':'Envoyer';$('lettres').showModal();$('lettres').scrollTop=0}
+$('valider').onclick=valide;$('loui').onclick=termine;$('lnon').onclick=()=>$('lettres').close();$('reset').onclick=()=>{e=neuf();sel=0;ferme();va('mail')};
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const s=b.dataset;
+ if(s.vue){ferme();va(s.vue)}else if(s.ouvre){sel=+s.ouvre;va('feuille');if(!e.fini)montre(sel,1)}
+ else if(s.k)choisis(+s.i,s.k,'d'in s);else if(s.o)montre(+s.o,1);else if('f'in s)ferme();
+ else if(s.ap){e.ap[s.ap]=1;const y=document.querySelector('.dc').scrollTop;detail();document.querySelector('.dc').scrollTop=y}
+ else if(s.m)maint(s.m,b);
+ else if(s.pas){if(+s.pas>0&&pas==PAS.length-1){pas=0;va('feuille')}else{pas=+s.pas>0&&!pas&&!neuve?PAS.length-1:pas+ +s.pas;installe();scrollTo(0,0)}}
+ else if(s.sup){e.r.regles.splice(+s.sup,1);$('regles').innerHTML=lesRegles();resume()}
+ else if(s.jour){const j=e.r.jours;e.r.jours=j.includes(s.jour)?j.filter(x=>x!=s.jour):[...j,s.jour];b.setAttribute('aria-pressed',e.r.jours.includes(s.jour));resume()}
+ else if('pause'in s){e.r.pause=e.r.pause?0:1;b.textContent=e.r.pause?'Reprendre':'Mettre en pause';$('etat').textContent=e.r.pause?'Robot en pause':'Le robot va bien'}
+ else if('essai'in s)b.textContent='Connexion réussie (simulation)';
+ else if('fi'in s){filtre=s.fi;dessine()}else if(s.rem){e.o[s.rem]=1;$('lh').innerHTML=lignesH()}
+ else if(s.t){if(/classer|Classer/.test(s.t)){e.dc[s.g]=1;dessine()}else b.textContent=s.t=='Pas satisfait'?'Noté, relance préparée (simulation)':'Dossier prêt (simulation)'}
+ else if(b.id=='annuler'){e.fini=0;e.h=[];dessine()}});
+document.addEventListener('input',ev=>{const t=ev.target,R=e.r;
+ if(t.id=='r-tri'||t.id=='r-env')R[t.id.slice(2)]=t.checked?1:0;else if(t.id=='r-int')R.int=t.value;else if(t.id=='r-sig')R.sig=t.value;else if(t.id=='r-seuil'){R.seuil=+t.value;$('effet').textContent=effet()}else if(t.id=='r-h'&&t.value)R.h=t.value;else if(t.id=='r-max'&&t.value>0)R.max=+t.value;else if(t.name=='ia')R.ia=t.value;else if(t.name=='neuve'){neuve=+t.value;installe();document.querySelector('[name=neuve]:checked').focus()}
+ resume();if(ev.target.id=='cherche'){cherche=ev.target.value;$('lh').innerHTML=lignesH()}});
+document.addEventListener('submit',ev=>{if(ev.target.id!='ajout')return;ev.preventDefault();const x=$('r-adr').value.trim().toLowerCase().replace(/^\*?@/,''),k=ev.submitter?.value||'g',part=/^(gmail|outlook|hotmail|yahoo|orange|free|sfr|laposte|wanadoo)\./;
+ const er=!/^([^\s@]+@)?[^\s@.]+(\.[^\s@.]+)+$/.test(x)?'Écris une adresse ou un domaine, par exemple exemple.fr':part.test(x)?`${x} est partagé par des milliers de personnes. Écris une adresse complète.`:'';
+ $('r-err').textContent=er;if(er)return;e.r.regles=[[k,x],...e.r.regles.filter(y=>y[1]!=x)];$('r-adr').value='';$('regles').innerHTML=lesRegles();resume()});
+document.addEventListener('keydown',ev=>{if(vue!='feuille'||e.fini||$('lettres').open||ev.ctrlKey||ev.metaKey||ev.altKey)return;const k=ev.key.toLowerCase();
+ if(k=='arrowdown'||k=='arrowup'){ev.preventDefault();montre(sel+(k=='arrowdown'?1:-1))}else if({g:1,i:1,r:1}[k])choisis(sel,{g:'g',i:'e',r:'s'}[k],1);else if(k=='v')valide();else if(k=='escape')ferme()});
+const hot=window.claude?.hot,start=d=>{if(d?.e?.c?.length==M.length){e={...neuf(),...d.e};e.r={...neuf().r,...e.r};e.m={...neuf().m,...e.m};if(e.m.maj>0&&e.m.maj<4)e.m.maj=0;if(e.h.some(Array.isArray))e.h=[];vue=d.vue;sel=d.sel|0}dessine()};
+hot?.snapshot?.(()=>({e,vue,sel}));hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
